@@ -1,6 +1,8 @@
 package ngrams;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 
 /**
@@ -24,21 +26,35 @@ public class TimeSeries extends TreeMap<Integer, Double> {
         super();
     }
 
+
     /**
      * Creates a copy of TS, but only between STARTYEAR and ENDYEAR,
      * inclusive of both end points.
      */
     public TimeSeries(TimeSeries ts, int startYear, int endYear) {
         super();
-        // TODO: Fill in this constructor.
+        if (ts != null) {
+            for (Map.Entry<Integer, Double> entry : ts.entrySet()) {
+                int year = entry.getKey();
+                if (year >= startYear && year <= endYear) {
+                    this.put(year, entry.getValue());
+                }
+            }
+        }
+    }
+
+    public TimeSeries(TimeSeries ts) {
+        super();
+        if (ts != null) {
+            putAll(ts);
+        }
     }
 
     /**
      *  Returns all years for this time series in ascending order.
      */
     public List<Integer> years() {
-        // TODO: Fill in this method.
-        return null;
+        return new ArrayList<>(this.keySet());
     }
 
     /**
@@ -46,8 +62,7 @@ public class TimeSeries extends TreeMap<Integer, Double> {
      *  order of years().
      */
     public List<Double> data() {
-        // TODO: Fill in this method.
-        return null;
+        return new ArrayList<>(this.values());
     }
 
     /**
@@ -60,8 +75,21 @@ public class TimeSeries extends TreeMap<Integer, Double> {
      * should store the value from the TimeSeries that contains that year.
      */
     public TimeSeries plus(TimeSeries ts) {
-        // TODO: Fill in this method.
-        return null;
+        TimeSeries res = new TimeSeries(this);
+        if (ts == null) {
+            throw new NullPointerException("TimeSeries cannot be null");
+        } else {
+            for (Map.Entry<Integer, Double> entry : ts.entrySet()) {
+                int year = entry.getKey();
+                Double currentValue = this.get(year);
+                if (currentValue == null) {
+                    res.put(year, entry.getValue());
+                } else {
+                    res.put(year, entry.getValue() + currentValue);
+                }
+            }
+        }
+        return res;
     }
 
     /**
@@ -74,10 +102,24 @@ public class TimeSeries extends TreeMap<Integer, Double> {
      * If TS has a year that is not in this TimeSeries, ignore it.
      */
     public TimeSeries dividedBy(TimeSeries ts) {
-        // TODO: Fill in this method.
-        return null;
-    }
+        if (ts == null) {
+            throw new NullPointerException("TimeSeries cannot be null");
+        }
 
-    // TODO: Add any private helper methods.
-    // TODO: Remove all TODO comments before submitting.
+        TimeSeries result = new TimeSeries();
+
+        for (Map.Entry<Integer, Double> entry : this.entrySet()) {
+            int year = entry.getKey();
+            if (!ts.containsKey(year)) {
+                throw new IllegalArgumentException("Missing year " + year + " in TimeSeries");
+            }
+            double denom = ts.get(year);
+            if (denom == 0) {
+                throw new IllegalArgumentException("Cannot divide by zero");
+            }
+            result.put(year, entry.getValue() / denom);
+        }
+
+        return result;
+    }
 }

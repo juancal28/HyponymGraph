@@ -1,9 +1,10 @@
 package ngrams;
 
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.util.*;
 import java.util.Collection;
-
-import static ngrams.TimeSeries.MAX_YEAR;
-import static ngrams.TimeSeries.MIN_YEAR;
 
 /**
  * An object that provides utility methods for making queries on the
@@ -17,13 +18,55 @@ import static ngrams.TimeSeries.MIN_YEAR;
  */
 public class NGramMap {
 
-    // TODO: Add any necessary static/instance variables.
+    final Map<String, TimeSeries> wordTimeSeriesMap;
+    final TimeSeries totalWordCount;
+
 
     /**
      * Constructs an NGramMap from WORDSFILENAME and COUNTSFILENAME.
      */
     public NGramMap(String wordsFilename, String countsFilename) {
-        // TODO: Fill in this constructor. See the "NGramMap Tips" section of the spec for help.
+        wordTimeSeriesMap = new HashMap<>();
+        totalWordCount = new TimeSeries();
+        loadWordFile(wordsFilename);
+        loadCountFile(countsFilename);
+    }
+
+    private void loadWordFile(String fileName) {
+        try (Scanner scanner = new Scanner(new File(fileName))) {
+            while (scanner.hasNextLine()) {
+                String[] parts = scanner.nextLine().split("\t");
+                if (parts.length < 3) {
+                    continue;
+                }
+
+                String word = parts[0];
+                int year = Integer.parseInt(parts[1]);
+                double count = Double.parseDouble(parts[2]);
+
+                wordTimeSeriesMap.computeIfAbsent(word, k -> new TimeSeries()).put(year, count);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("File not found: " + fileName, e);
+        }
+    }
+
+    private void loadCountFile(String fileName) {
+        try (Scanner scanner = new Scanner(new File(fileName))) {
+            while (scanner.hasNextLine()) {
+                String[] parts = scanner.nextLine().split(",");
+                if (parts.length < 2) {
+                    continue;
+                }
+
+                int year = Integer.parseInt(parts[0]);
+                double count = Double.parseDouble(parts[1]);
+
+                totalWordCount.put(year, count);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("File not found: " + fileName, e);
+        }
     }
 
     /**
@@ -34,8 +77,11 @@ public class NGramMap {
      * returns an empty TimeSeries.
      */
     public TimeSeries countHistory(String word, int startYear, int endYear) {
-        // TODO: Fill in this method.
-        return null;
+        TimeSeries ts = wordTimeSeriesMap.get(word);
+        if (ts == null) {
+            return new TimeSeries();
+        }
+        return new TimeSeries(ts, startYear, endYear);
     }
 
     /**
@@ -45,16 +91,14 @@ public class NGramMap {
      * is not in the data files, returns an empty TimeSeries.
      */
     public TimeSeries countHistory(String word) {
-        // TODO: Fill in this method.
-        return null;
+       return wordTimeSeriesMap.getOrDefault(word, new TimeSeries());
     }
 
     /**
      * Returns a defensive copy of the total number of words recorded per year in all volumes.
      */
     public TimeSeries totalCountHistory() {
-        // TODO: Fill in this method.
-        return null;
+        return new TimeSeries(totalWordCount);
     }
 
     /**
@@ -63,8 +107,24 @@ public class NGramMap {
      * TimeSeries.
      */
     public TimeSeries weightHistory(String word, int startYear, int endYear) {
-        // TODO: Fill in this method.
-        return null;
+        TimeSeries wordHistory = countHistory(word, startYear, endYear);
+        TimeSeries totalHistory = new TimeSeries(totalWordCount, startYear, endYear);
+        if (wordHistory.isEmpty() || totalHistory.isEmpty()) {
+            return new TimeSeries();
+        }
+
+        return removeNullValues(wordHistory.dividedBy(totalHistory));
+    }
+
+    private TimeSeries removeNullValues(TimeSeries ts) {
+        TimeSeries result = new TimeSeries();
+
+        for (int year : ts.keySet()) {
+            if (ts.get(year) != null) {
+                result.put(year, ts.get(year));
+            }
+        }
+        return result;
     }
 
     /**
@@ -73,8 +133,12 @@ public class NGramMap {
      * TimeSeries.
      */
     public TimeSeries weightHistory(String word) {
-        // TODO: Fill in this method.
-        return null;
+        TimeSeries wordHistory = countHistory(word);
+        if (wordHistory.isEmpty() || totalWordCount.isEmpty()) {
+            return new TimeSeries();
+        }
+
+        return removeNullValues(wordHistory.dividedBy(totalWordCount));
     }
 
     /**
@@ -82,10 +146,12 @@ public class NGramMap {
      * ENDYEAR, inclusive of both ends. If a word does not exist in this time frame, ignore it
      * rather than throwing an exception.
      */
-    public TimeSeries summedWeightHistory(Collection<String> words,
-                                          int startYear, int endYear) {
-        // TODO: Fill in this method.
-        return null;
+    public TimeSeries summedWeightHistory(Collection<String> words, int startYear, int endYear) {
+        TimeSeries result = new TimeSeries();
+        for (String word : words) {
+            result = result.plus(weightHistory(word, startYear, endYear));
+        }
+        return removeNullValues(result);
     }
 
     /**
@@ -93,10 +159,11 @@ public class NGramMap {
      * exist in this time frame, ignore it rather than throwing an exception.
      */
     public TimeSeries summedWeightHistory(Collection<String> words) {
-        // TODO: Fill in this method.
-        return null;
+        TimeSeries result = new TimeSeries();
+        for (String word : words) {
+            result = result.plus(weightHistory(word));
+        }
+        return removeNullValues(result);
     }
 
-    // TODO: Add any private helper methods.
-    // TODO: Remove all TODO comments before submitting.
 }
