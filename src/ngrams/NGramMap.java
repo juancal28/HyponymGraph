@@ -1,7 +1,6 @@
 package ngrams;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.*;
 import java.util.Collection;
@@ -91,7 +90,7 @@ public class NGramMap {
      * is not in the data files, returns an empty TimeSeries.
      */
     public TimeSeries countHistory(String word) {
-       return wordTimeSeriesMap.getOrDefault(word, new TimeSeries());
+        return wordTimeSeriesMap.getOrDefault(word, new TimeSeries());
     }
 
     /**
